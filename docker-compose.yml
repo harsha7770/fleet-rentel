@@ -1,0 +1,67 @@
+services:
+  eureka-server:
+    build: ./eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      - PORT=8761
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - EUREKA_URL=http://eureka-server:8761/eureka/apps
+    depends_on:
+      - eureka-server
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8081:8081"
+    env_file:
+      - .env
+    environment:
+      - PORT=8081
+      - EUREKA_URL=http://eureka-server:8761/eureka/apps
+      - DB_HOST=host.docker.internal
+      - DB_PORT=${DB_PORT:-5433}
+    depends_on:
+      - eureka-server
+
+  vehicle-service:
+    build: ./vehicle-service
+    ports:
+      - "8082:8082"
+    env_file:
+      - .env
+    environment:
+      - PORT=8082
+      - EUREKA_URL=http://eureka-server:8761/eureka/apps
+      - DB_HOST=host.docker.internal
+      - DB_PORT=${DB_PORT:-5433}
+      - UPLOAD_DIR=/app/uploads/vehicles
+    volumes:
+      - vehicle_uploads:/app/uploads
+    depends_on:
+      - eureka-server
+
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "8083:8083"
+    env_file:
+      - .env
+    environment:
+      - PORT=8083
+      - VEHICLE_SERVICE_URL=http://vehicle-service:8082/api/v1/vehicles
+      - EUREKA_URL=http://eureka-server:8761/eureka/apps
+      - DB_HOST=host.docker.internal
+      - DB_PORT=${DB_PORT:-5433}
+    depends_on:
+      - eureka-server
+      - vehicle-service
+
+volumes:
+  vehicle_uploads:
